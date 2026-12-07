@@ -23,7 +23,30 @@ function Tickets() {
     };
 
     useEffect(() => {
-        fetchTickets();
+        let isMounted = true;
+
+        getTickets()
+        .then((data) => {
+            if (isMounted) {
+                setTickets(data);
+            }
+        })
+        .catch((error) => {
+            console.error('Error fetching tickets:', error);
+
+            if (isMounted) {
+                setError('Failed to load tickets.');
+            }
+        })
+        .finally(() => {
+            if (isMounted) {
+                setLoading(false);
+            }
+        });
+
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
     if (loading) {
