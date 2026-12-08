@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Ticket } from '../types/ticket';
-import { getTickets } from '../services/ticketService';
+import { getTickets, deleteTicket } from '../services/ticketService';
 import TicketModal from '../components/TicketModal';
 
 function Tickets() {
@@ -9,6 +9,7 @@ function Tickets() {
     const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
     const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+    const [deletingTicketId, setDeletingTicketId] = useState<number | null>(null);
 
     const fetchTickets = async () => {
         try {
@@ -19,6 +20,27 @@ function Tickets() {
             setError('Failed to load tickets.');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleDelete = async (id: number) => {
+        const confirmed = window.confirm(
+            'Are you sure you want to delete this ticket?'
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            setDeletingTicketId(id);
+            await deleteTicket(id);
+            await fetchTickets();
+        } catch (error) {
+            console.error('Error deleting ticket:', error);
+            setError('Failed to delete ticket.');
+        } finally {
+            setDeletingTicketId(null);
         }
     };
 
@@ -153,12 +175,22 @@ function Tickets() {
                                             {new Date(ticket.createdAt).toLocaleDateString()}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <button
-                                                onClick={() => setSelectedTicket(ticket)}
-                                                className="text-blue-600 hover:text-blue-800"
-                                            >
-                                                Edit
-                                            </button>
+                                            <div className="flex items-center gap-3">
+                                                <button
+                                                    onClick={() => setSelectedTicket(ticket)}
+                                                    className="text-blue-600 hover:text-blue-800"
+                                                >
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    onClick={() => handleDelete(ticket.id)}
+                                                    disabled={deletingTicketId === ticket.id}
+                                                    className="text-red-600 hover:text-red-800 disabled:opacity-50"
+                                                >
+                                                    {deletingTicketId === ticket.id ? 'Deleting...' : 'Delete'}
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
