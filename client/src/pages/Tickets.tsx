@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import type { Ticket } from '../types/ticket';
-import { getTickets, deleteTicket } from '../services/ticketService';
+import { getTickets, deleteTicket, getSearchedTickets } from '../services/ticketService';
 import TicketModal from '../components/TicketModal';
+import { Search } from 'lucide-react';
 
 function Tickets() {
     const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -10,8 +11,9 @@ function Tickets() {
     const [showModal, setShowModal] = useState(false);
     const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
     const [deletingTicketId, setDeletingTicketId] = useState<number | null>(null);
+    const [searchTerm, setSearchTerm] = useState('');
 
-    const fetchTickets = async () => {
+    const fetchTickets = useCallback(async () => {
         try {
             const data = await getTickets();
             setTickets(data);
@@ -21,7 +23,24 @@ function Tickets() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    const searchTickets = useCallback(async (name: string) => {
+        try {
+            setError('');
+
+            if (!name.trim()) {
+                fetchTickets();
+                return;
+            }
+
+            const data = await getSearchedTickets(name);
+            setTickets(data);
+        } catch (error) {
+            console.error('Error Searching tickets:', error);
+            setError('Failed to load tickets.');
+        }
+    }, [fetchTickets]);
 
     const handleDelete = async (id: number) => {
         const confirmed = window.confirm(
@@ -71,6 +90,15 @@ function Tickets() {
         };
     }, []);
 
+    //DELAY SEARCH FUNCTIONALITY (DEBOUNCING)
+    useEffect(() => {
+        const delaySearch = setTimeout(() => {
+            searchTickets(searchTerm);
+        }, 300);
+
+        return () => clearTimeout(delaySearch);
+    }, [searchTerm, searchTickets]);
+
     if (loading) {
         return <p>Loading tickets...</p>;
     }
@@ -93,6 +121,23 @@ function Tickets() {
                         <span className="text-sm font-medium text-blue-700">
                             Total Tickets: {tickets.length}
                         </span>
+                    </div>
+
+                    {/* Search Input */}
+                    <div className="relative">
+                        <Search
+                            size={18}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
+                        <input
+                            type="text"
+                            placeholder="Search tickets..."
+                            className="rounded-lg border border-gray-300 py-2 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                            value={searchTerm}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                            }}
+                        />
                     </div>
 
                     <button

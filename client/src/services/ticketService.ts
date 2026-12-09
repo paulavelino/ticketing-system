@@ -23,3 +23,12 @@ export const updateTicket = async (id: number, data: UpdateTicketDto): Promise<v
 export const deleteTicket = async (id: number): Promise<void> => {
     await api.delete(`/tickets/${id}`);
 };
+
+export const getSearchedTickets = async (name: string): Promise<Ticket[]> => {
+    const response = await api.get<Ticket[]>(`/tickets/search`,{
+        params: {
+            name: name
+        }
+    });
+    return response.data;
+};

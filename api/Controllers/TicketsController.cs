@@ -59,6 +59,25 @@ public class TicketsController : ControllerBase
         return Ok(ticket);
     }
 
+    [HttpGet("search")]
+    public async Task<ActionResult<TicketDto>> SearchTickets([FromQuery] string name)
+    {
+        var tickets = await _context.Tickets
+            .Where(t => t.Title.Contains(name))
+            .Select(t => new TicketDto
+            {
+                Id = t.Id,
+                Title = t.Title,
+                Description = t.Description,
+                Status = t.Status,
+                Priority = t.Priority,
+                CreatedAt = t.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(tickets);
+    }
+
     [HttpPost]
     public async Task<ActionResult<TicketDto>> CreateTicket(CreateTicketDto dto)
     {
